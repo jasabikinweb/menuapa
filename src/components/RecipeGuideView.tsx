@@ -220,7 +220,7 @@ export default function RecipeGuideView({
       {/* Section 1: Tools Checklist */}
       <section>
         <h3 className="text-lg font-extrabold mb-3">1. Alat yang Disiapkan</h3>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3">
           {recipe.tools.map((tool, idx) => {
             const checked = !!checkedTools[idx];
             return (
@@ -228,7 +228,7 @@ export default function RecipeGuideView({
                 key={`${tool.name}-${idx}`}
                 type="button"
                 onClick={() => setCheckedTools((prev) => ({ ...prev, [idx]: !prev[idx] }))}
-                className={`text-left p-3 rounded-2xl border transition-all flex items-center gap-3 cursor-pointer ${
+                className={`text-left p-2.5 sm:p-3 rounded-2xl border overflow-hidden transition-all flex items-center gap-2.5 sm:gap-3 cursor-pointer ${
                   checked ? "opacity-60 scale-[0.98]" : "hover:-translate-y-0.5"
                 }`}
                 style={{
@@ -236,9 +236,9 @@ export default function RecipeGuideView({
                   borderColor: checked ? "var(--accent)" : "var(--border-soft)",
                 }}
               >
-                <CatalogItemIcon imageKey={tool.imageKey} type="tool" className="w-10 h-10 shrink-0" />
+                <CatalogItemIcon imageKey={tool.imageKey} type="tool" className="w-9 h-9 sm:w-10 sm:h-10 shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <p className={`text-sm font-bold leading-snug ${checked ? "line-through" : ""}`}>
+                  <p className={`text-[11px] sm:text-sm font-bold leading-snug break-words ${checked ? "line-through" : ""}`}>
                     {tool.name}
                   </p>
                   {tool.note && (
@@ -272,7 +272,7 @@ export default function RecipeGuideView({
                 onClick={() =>
                   setCheckedIngredients((prev) => ({ ...prev, [idx]: !prev[idx] }))
                 }
-                className={`text-left p-3.5 rounded-2xl border transition-all flex items-center gap-3 cursor-pointer ${
+                className={`text-left p-3.5 rounded-2xl border overflow-hidden transition-all flex items-center gap-3 cursor-pointer ${
                   checked ? "opacity-60 scale-[0.98]" : "hover:-translate-y-0.5"
                 }`}
                 style={{
@@ -283,10 +283,10 @@ export default function RecipeGuideView({
                 <CatalogItemIcon
                   imageKey={ing.imageKey}
                   type="ingredient"
-                  className="w-11 h-11 shrink-0"
+                  className="w-10 h-10 sm:w-11 sm:h-11 shrink-0"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className={`text-sm font-bold ${checked ? "line-through" : ""}`}>
+                  <p className={`text-xs sm:text-sm font-bold break-words ${checked ? "line-through" : ""}`}>
                     {ing.name}
                   </p>
                   <p className="text-xs font-extrabold mt-0.5" style={{ color: "var(--accent-orange)" }}>
