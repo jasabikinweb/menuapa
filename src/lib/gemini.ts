@@ -15,7 +15,7 @@ const DISH_KEYS = DISH_ILLUSTRATION_KEYS.join(", ");
 
 async function callGeminiJson<T>(prompt: string): Promise<T> {
   const apiKey = getGeminiApiKey();
-  const model = "gemini-2.5-flash";
+  const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
     apiKey
   )}`;
