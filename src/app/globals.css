@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+:root {
+  --bg-main: #ffffff;
+  --bg-sidebar: #b8df7b;
+  --bg-card: #b8df7b;
+  --bg-card-soft: #e4f3c8;
+  --bg-surface: #f7faf2;
+  --text-primary: #14213d;
+  --text-muted: #526071;
+  --text-sidebar: #4e6331;
+  --text-sidebar-active: #14213d;
+  --accent: #14213d;
+  --accent-orange: #f28c28;
+  --border-soft: rgba(20, 33, 61, 0.08);
+  --shadow-soft: 0 10px 30px -10px rgba(20, 33, 61, 0.12);
+}
+
+[data-theme="dark"] {
+  --bg-main: #0f1714;
+  --bg-sidebar: #1d2d1b;
+  --bg-card: #243922;
+  --bg-card-soft: #18251a;
+  --bg-surface: #141f18;
+  --text-primary: #f1f5f2;
+  --text-muted: #9eb3a5;
+  --text-sidebar: #93b476;
+  --text-sidebar-active: #d9f5a6;
+  --accent: #a3d45e;
+  --accent-orange: #fb923c;
+  --border-soft: rgba(255, 255, 255, 0.09);
+  --shadow-soft: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+}
+
+html,
+body {
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  font-family: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  transition: background-color 0.2s ease, color 0.2s ease;
+  overflow-x: hidden;
+}
+
+.vertical-tab-text {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+.card-shadow {
+  box-shadow: var(--shadow-soft);
+}
