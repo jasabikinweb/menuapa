@@ -15,42 +15,68 @@ const DISH_KEYS = DISH_ILLUSTRATION_KEYS.join(", ");
 
 async function callGeminiJson<T>(prompt: string): Promise<T> {
   const apiKey = getGeminiApiKey();
-  const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
-    apiKey
-  )}`;
+  const primaryModel = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+  const candidateModels = Array.from(
+    new Set([
+      primaryModel,
+      "gemini-2.5-flash-lite",
+      "gemini-2.5-flash",
+      "gemini-2.0-flash",
+    ])
+  );
 
-  const res = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.5,
-        responseMimeType: "application/json",
-      },
-    }),
-  });
+  let lastStatus = 500;
+  let lastErrorText = "";
 
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Gemini API gagal (${res.status}): ${errText}`);
+  for (const model of candidateModels) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
+      apiKey
+    )}`;
+
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.5,
+          responseMimeType: "application/json",
+        },
+      }),
+    });
+
+    if (res.ok) {
+      const data = (await res.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+      const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawText) {
+        throw new Error("AI tidak mengembalikan respons resep. Silakan coba lagi.");
+      }
+
+      try {
+        return JSON.parse(rawText) as T;
+      } catch {
+        const cleaned = rawText.replace(/```json|```/g, "").trim();
+        return JSON.parse(cleaned) as T;
+      }
+    }
+
+    lastStatus = res.status;
+    lastErrorText = await res.text();
+    // Retry with fallback model if temporary overload (503), rate limit (429), or model unavailable (404)
+    if (res.status === 503 || res.status === 429 || res.status === 404) {
+      continue;
+    }
+    break;
   }
 
-  const data = (await res.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  };
-  const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!rawText) {
-    throw new Error("AI tidak mengembalikan respons resep.");
+  if (lastStatus === 503 || lastStatus === 429) {
+    throw new Error(
+      "Server AI sedang sangat ramai saat ini. Silakan ketuk ulang tombolnya dalam beberapa detik."
+    );
   }
-
-  try {
-    return JSON.parse(rawText) as T;
-  } catch {
-    const cleaned = rawText.replace(/```json|```/g, "").trim();
-    return JSON.parse(cleaned) as T;
-  }
+  throw new Error(`Layanan AI belum merespons (${lastStatus}). ${lastErrorText}`);
 }
 
 export async function generateRecipeWithAI(params: {
