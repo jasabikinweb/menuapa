@@ -49,17 +49,16 @@ export async function POST(request: Request) {
     `;
 
     const user = inserted[0];
-    const token = await createSessionToken(Number(user.id), String(user.username));
+    const sessionUser = {
+      id: Number(user.id),
+      username: String(user.username),
+      avatarFileId: user.avatarfileid ? String(user.avatarfileid) : null,
+      theme: (user.theme === "dark" ? "dark" : "light") as "light" | "dark",
+    };
+    const token = await createSessionToken(sessionUser);
     await setSessionCookie(token);
 
-    return NextResponse.json({
-      user: {
-        id: Number(user.id),
-        username: String(user.username),
-        avatarFileId: user.avatarfileid ? String(user.avatarfileid) : null,
-        theme: user.theme === "dark" ? "dark" : "light",
-      },
-    });
+    return NextResponse.json({ user: sessionUser });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Gagal mendaftar akun.";
     return NextResponse.json({ error: message }, { status: 500 });

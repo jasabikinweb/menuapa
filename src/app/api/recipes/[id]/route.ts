@@ -50,3 +50,33 @@ export async function GET(
     },
   });
 }
+
+export async function DELETE(
+  _request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: "Belum login." }, { status: 401 });
+  }
+
+  const { id } = await context.params;
+  const recipeId = Number(id);
+  if (!recipeId || Number.isNaN(recipeId)) {
+    return NextResponse.json({ error: "ID resep tidak valid." }, { status: 400 });
+  }
+
+  await ensureSchema();
+  const sql = getSql();
+  const deleted = await sql`
+    DELETE FROM recipes
+    WHERE id = ${recipeId} AND userid = ${user.id}
+    RETURNING id
+  `;
+
+  if (deleted.length === 0) {
+    return NextResponse.json({ error: "Resep tidak ditemukan." }, { status: 404 });
+  }
+
+  return NextResponse.json({ ok: true, id: recipeId });
+}

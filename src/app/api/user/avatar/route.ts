@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/auth";
+import { createSessionToken, getCurrentUser, setSessionCookie } from "@/lib/auth";
 import { getSql } from "@/lib/db";
 import { isDriveConfigured, uploadImageToDrive } from "@/lib/drive";
 
@@ -43,6 +43,8 @@ export async function POST(request: Request) {
 
     const sql = getSql();
     await sql`UPDATE users SET avatarfileid = ${fileId} WHERE id = ${user.id}`;
+    const token = await createSessionToken({ ...user, avatarFileId: fileId });
+    await setSessionCookie(token);
 
     return NextResponse.json({ avatarFileId: fileId });
   } catch (err) {

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import { getCurrentUser } from "@/lib/auth";
+import { createSessionToken, getCurrentUser, setSessionCookie } from "@/lib/auth";
 import { getSql } from "@/lib/db";
 import { isDriveConfigured } from "@/lib/drive";
 
@@ -42,6 +42,8 @@ export async function PATCH(request: Request) {
 
   if (body.theme === "light" || body.theme === "dark") {
     await sql`UPDATE users SET theme = ${body.theme} WHERE id = ${user.id}`;
+    const token = await createSessionToken({ ...user, theme: body.theme });
+    await setSessionCookie(token);
     return NextResponse.json({ ok: true, theme: body.theme });
   }
 

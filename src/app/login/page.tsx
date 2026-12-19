@@ -115,6 +115,7 @@ export default function LoginPage() {
               type="text"
               required
               minLength={3}
+              autoComplete="username"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="contoh: budi_dapur"
@@ -132,6 +133,7 @@ export default function LoginPage() {
               type="password"
               required
               minLength={5}
+              autoComplete={mode === "login" ? "current-password" : "new-password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Minimal 5 karakter"

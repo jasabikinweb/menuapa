@@ -1,20 +1,25 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
-import { ensureSchema, getSql } from "./db";
 import type { UserSession } from "@/types/menuapa";
 
 const COOKIE_NAME = "menuapa_session";
+const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 
 function getSecretKey(): Uint8Array {
   const secret = process.env.AUTH_SECRET || "menuapa-dev-secret-change-in-production-32chars";
   return new TextEncoder().encode(secret);
 }
 
-export async function createSessionToken(userId: number, username: string): Promise<string> {
-  return new SignJWT({ sub: String(userId), username })
+export async function createSessionToken(user: UserSession): Promise<string> {
+  return new SignJWT({
+    sub: String(user.id),
+    username: user.username,
+    avatarFileId: user.avatarFileId,
+    theme: user.theme,
+  })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime("30d")
+    .setExpirationTime("365d")
     .sign(getSecretKey());
 }
 
@@ -25,7 +30,7 @@ export async function setSessionCookie(token: string): Promise<void> {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60 * 24 * 30,
+    maxAge: ONE_YEAR_SECONDS,
   });
 }
 
@@ -34,6 +39,9 @@ export async function clearSessionCookie(): Promise<void> {
   cookieStore.delete(COOKIE_NAME);
 }
 
+/**
+ * Verifies the signed JWT cookie locally (<1ms, zero database round-trips).
+ */
 export async function getCurrentUser(): Promise<UserSession | null> {
   try {
     const cookieStore = await cookies();
@@ -42,24 +50,14 @@ export async function getCurrentUser(): Promise<UserSession | null> {
 
     const { payload } = await jwtVerify(token, getSecretKey());
     const userId = Number(payload.sub);
-    if (!userId || Number.isNaN(userId)) return null;
+    const username = typeof payload.username === "string" ? payload.username : "";
+    if (!userId || Number.isNaN(userId) || !username) return null;
 
-    await ensureSchema();
-    const sql = getSql();
-    const rows = await sql`
-      SELECT id, username, avatarfileid, theme
-      FROM users
-      WHERE id = ${userId}
-      LIMIT 1
-    `;
-    if (rows.length === 0) return null;
-
-    const row = rows[0];
     return {
-      id: Number(row.id),
-      username: String(row.username),
-      avatarFileId: row.avatarfileid ? String(row.avatarfileid) : null,
-      theme: row.theme === "dark" ? "dark" : "light",
+      id: userId,
+      username,
+      avatarFileId: typeof payload.avatarFileId === "string" ? payload.avatarFileId : null,
+      theme: payload.theme === "dark" ? "dark" : "light",
     };
   } catch {
     return null;

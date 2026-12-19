@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { ensureSchema, generateSequentialCode, getSql } from "@/lib/db";
 import { generateRecipeWithAI, suggestMenusFromInventory } from "@/lib/gemini";
 
 export async function POST(request: Request) {
@@ -42,40 +41,9 @@ export async function POST(request: Request) {
       availableIngredients: body.availableIngredients,
     });
 
-    await ensureSchema();
-    const sql = getSql();
-    const code = await generateSequentialCode("recipes", "RCP");
-
-    const inserted = await sql`
-      INSERT INTO recipes (
-        code, userid, title, description, category, modetype,
-        servings, preptime, toolsjson, ingredientsjson, stepsjson, imagekey
-      )
-      VALUES (
-        ${code},
-        ${user.id},
-        ${recipe.title},
-        ${recipe.description},
-        ${recipe.category},
-        ${recipe.modeType},
-        ${recipe.servings},
-        ${recipe.prepTime},
-        ${JSON.stringify(recipe.tools)}::jsonb,
-        ${JSON.stringify(recipe.ingredients)}::jsonb,
-        ${JSON.stringify(recipe.steps)}::jsonb,
-        ${recipe.imageKey}
-      )
-      RETURNING id, code, createdat
-    `;
-
-    return NextResponse.json({
-      recipe: {
-        ...recipe,
-        id: Number(inserted[0].id),
-        code: String(inserted[0].code),
-        createdAt: String(inserted[0].createdat),
-      },
-    });
+    // Return generated recipe without saving to DB yet;
+    // it will only be persisted if the user clicks "Selesai Masak & Simpan ke Riwayat".
+    return NextResponse.json({ recipe });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Gagal memproses resep AI.";
     return NextResponse.json({ error: message }, { status: 500 });

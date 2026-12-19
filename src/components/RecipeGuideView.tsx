@@ -20,11 +20,13 @@ export default function RecipeGuideView({
   recipe,
   initialServings,
   onBack,
+  onDelete,
   onSavedToHistory,
 }: {
   recipe: RecipeData;
   initialServings?: number;
   onBack?: () => void;
+  onDelete?: () => void;
   onSavedToHistory?: () => void;
 }) {
   const baseServings = recipe.servings > 0 ? recipe.servings : 2;
@@ -41,6 +43,7 @@ export default function RecipeGuideView({
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const [saving, setSaving] = useState(false);
+  const [savedRecipeId, setSavedRecipeId] = useState<number | undefined>(recipe.id);
   const [toast, setToast] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
@@ -83,21 +86,28 @@ export default function RecipeGuideView({
     recipe.steps.length > 0 ? Math.round(((activeStepIdx + 1) / recipe.steps.length) * 100) : 100;
 
   async function handleFinishCooking() {
-    if (!recipe.id) {
-      setToast({ type: "error", text: "Resep belum tersimpan di database." });
-      return;
-    }
     setSaving(true);
     setToast(null);
     try {
       const res = await fetch("/api/history", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ recipeId: recipe.id, servingsUsed: servings }),
+        body: JSON.stringify({
+          recipeId: savedRecipeId,
+          recipe: savedRecipeId ? undefined : recipe,
+          servingsUsed: servings,
+        }),
       });
-      const data = (await res.json()) as { error?: string; historyCode?: string };
+      const data = (await res.json()) as {
+        error?: string;
+        historyCode?: string;
+        recipeId?: number;
+      };
       if (!res.ok) {
         throw new Error(data.error || "Gagal menyimpan ke riwayat.");
+      }
+      if (data.recipeId) {
+        setSavedRecipeId(data.recipeId);
       }
       setToast({
         type: "success",
@@ -135,19 +145,32 @@ export default function RecipeGuideView({
         </div>
       )}
 
-      {/* Back Button */}
-      {onBack && (
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex items-center gap-2 text-sm font-semibold px-3.5 py-2 rounded-full transition-all hover:opacity-85 cursor-pointer"
-          style={{ backgroundColor: "var(--bg-card-soft)" }}
-        >
-          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-            <path d="M19 12H5M12 19l-7-7 7-7" />
-          </svg>
-          Kembali
-        </button>
+      {/* Top Action Row (Back / Cancel + Optional Delete) */}
+      {(onBack || onDelete) && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex items-center gap-2 text-sm font-semibold px-3.5 py-2 rounded-full transition-all hover:opacity-85 cursor-pointer"
+              style={{ backgroundColor: "var(--bg-card-soft)" }}
+            >
+              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                <path d="M19 12H5M12 19l-7-7 7-7" />
+              </svg>
+              {savedRecipeId ? "Kembali" : "Batalkan & Kembali"}
+            </button>
+          )}
+          {onDelete && (
+            <button
+              type="button"
+              onClick={onDelete}
+              className="text-xs font-bold px-3.5 py-2 rounded-full bg-red-500/15 text-red-700 dark:text-red-300 hover:bg-red-500/25 cursor-pointer"
+            >
+              Hapus Resep
+            </button>
+          )}
+        </div>
       )}
 
       {/* Hero Dish Card */}

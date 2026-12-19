@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { ensureSchema, generateSequentialCode, getSql } from "@/lib/db";
-import type { HistoryItem } from "@/types/menuapa";
+import type { HistoryItem, RecipeData } from "@/types/menuapa";
 
 export async function GET(request: Request) {
   const user = await getCurrentUser();
@@ -93,16 +93,50 @@ export async function POST(request: Request) {
   }
 
   try {
-    const body = (await request.json()) as { recipeId?: number; servingsUsed?: number };
-    const recipeId = Number(body.recipeId);
+    const body = (await request.json()) as {
+      recipeId?: number;
+      recipe?: RecipeData;
+      servingsUsed?: number;
+    };
     const servingsUsed = Math.max(Number(body.servingsUsed || 2), 1);
-
-    if (!recipeId || Number.isNaN(recipeId)) {
-      return NextResponse.json({ error: "ID resep tidak valid." }, { status: 400 });
-    }
 
     await ensureSchema();
     const sql = getSql();
+
+    let recipeId = Number(body.recipeId);
+    let recipeCode: string | undefined;
+
+    if ((!recipeId || Number.isNaN(recipeId)) && body.recipe) {
+      const r = body.recipe;
+      recipeCode = await generateSequentialCode("recipes", "RCP");
+      const insertedRecipe = await sql`
+        INSERT INTO recipes (
+          code, userid, title, description, category, modetype,
+          servings, preptime, toolsjson, ingredientsjson, stepsjson, imagekey
+        )
+        VALUES (
+          ${recipeCode},
+          ${user.id},
+          ${r.title},
+          ${r.description || ""},
+          ${r.category || "Makan Berat"},
+          ${r.modeType === "inventory" ? "inventory" : "direct"},
+          ${Number(r.servings) > 0 ? Number(r.servings) : 2},
+          ${Number(r.prepTime) > 0 ? Number(r.prepTime) : 15},
+          ${JSON.stringify(r.tools || [])}::jsonb,
+          ${JSON.stringify(r.ingredients || [])}::jsonb,
+          ${JSON.stringify(r.steps || [])}::jsonb,
+          ${r.imageKey || "rice-dish"}
+        )
+        RETURNING id
+      `;
+      recipeId = Number(insertedRecipe[0].id);
+    }
+
+    if (!recipeId || Number.isNaN(recipeId)) {
+      return NextResponse.json({ error: "Data resep tidak valid." }, { status: 400 });
+    }
+
     const code = await generateSequentialCode("history", "HIS");
 
     const inserted = await sql`
@@ -115,6 +149,8 @@ export async function POST(request: Request) {
       historyId: Number(inserted[0].id),
       historyCode: String(inserted[0].code),
       cookedAt: String(inserted[0].cookedat),
+      recipeId,
+      recipeCode,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Gagal menyimpan riwayat masak.";

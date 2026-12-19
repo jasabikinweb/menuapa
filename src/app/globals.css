@@ -39,6 +39,21 @@ body {
   font-family: var(--font-jakarta), system-ui, -apple-system, sans-serif;
   transition: background-color 0.2s ease, color 0.2s ease;
   overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a {
+  touch-action: manipulation;
+}
+
+/* Prevent iOS Safari / Chrome iOS auto-zoom when focusing inputs */
+@media (max-width: 768px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
 }
 
 .vertical-tab-text {

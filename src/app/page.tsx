@@ -15,7 +15,7 @@ export default async function HomePage() {
   await ensureSchema();
   const sql = getSql();
 
-  const [recipeRows, cookedCountRow, recipeCountRow] = await Promise.all([
+  const [recipeRows, cookedCountRow, recipeCountRow, weekCountRow] = await Promise.all([
     sql`
       SELECT id, code, title, description, category, modetype, servings, preptime,
              toolsjson, ingredientsjson, stepsjson, imagekey, createdat
@@ -26,6 +26,7 @@ export default async function HomePage() {
     `,
     sql`SELECT COUNT(*)::int AS total FROM history WHERE userid = ${user.id}`,
     sql`SELECT COUNT(*)::int AS total FROM recipes WHERE userid = ${user.id}`,
+    sql`SELECT COUNT(*)::int AS total FROM history WHERE userid = ${user.id} AND cookedat >= NOW() - INTERVAL '7 days'`,
   ]);
 
   const initialRecipes: RecipeData[] = recipeRows.map((row) => ({
@@ -51,6 +52,7 @@ export default async function HomePage() {
       stats={{
         totalCooked: Number(cookedCountRow[0]?.total ?? 0),
         totalRecipes: Number(recipeCountRow[0]?.total ?? 0),
+        cookedThisWeek: Number(weekCountRow[0]?.total ?? 0),
       }}
     />
   );

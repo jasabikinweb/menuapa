@@ -16,13 +16,23 @@ export default function DashboardClient({
 }: {
   user: UserSession;
   initialRecipes: RecipeData[];
-  stats: { totalCooked: number; totalRecipes: number };
+  stats: { totalCooked: number; totalRecipes: number; cookedThisWeek: number };
 }) {
   const [recipes, setRecipes] = useState<RecipeData[]>(initialRecipes);
+  const [recipeTotal, setRecipeTotal] = useState<number>(stats.totalRecipes);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<string>("Semua");
   const [loading, setLoading] = useState(false);
   const [selectedRecipe, setSelectedRecipe] = useState<RecipeData | null>(null);
+
+  async function handleDeleteRecipe(recipeId: number) {
+    setRecipes((prev) => prev.filter((r) => r.id !== recipeId));
+    setRecipeTotal((t) => Math.max(0, t - 1));
+    if (selectedRecipe?.id === recipeId) {
+      setSelectedRecipe(null);
+    }
+    await fetch(`/api/recipes/${recipeId}`, { method: "DELETE" }).catch(() => {});
+  }
 
   async function fetchFiltered(nextSearch: string, nextCategory: string) {
     setLoading(true);
@@ -57,6 +67,7 @@ export default function DashboardClient({
         <RecipeGuideView
           recipe={selectedRecipe}
           onBack={() => setSelectedRecipe(null)}
+          onDelete={selectedRecipe.id ? () => handleDeleteRecipe(selectedRecipe.id!) : undefined}
         />
       ) : (
         <div className="space-y-7 pb-10">
@@ -84,7 +95,7 @@ export default function DashboardClient({
               <p className="text-[11px] sm:text-xs font-semibold" style={{ color: "var(--text-muted)" }}>
                 Resep Tersimpan
               </p>
-              <p className="text-xl sm:text-2xl font-extrabold mt-0.5">{stats.totalRecipes}</p>
+              <p className="text-xl sm:text-2xl font-extrabold mt-0.5">{recipeTotal}</p>
             </div>
             <div
               className="rounded-2xl p-3.5 sm:p-4 border"
@@ -94,10 +105,10 @@ export default function DashboardClient({
               }}
             >
               <p className="text-[11px] sm:text-xs font-semibold" style={{ color: "var(--text-muted)" }}>
-                Tema Aktif
+                Minggu Ini
               </p>
-              <p className="text-xl sm:text-2xl font-extrabold mt-0.5 capitalize">
-                {user.theme === "dark" ? "Gelap" : "Terang"}
+              <p className="text-xl sm:text-2xl font-extrabold mt-0.5">
+                {stats.cookedThisWeek}
               </p>
             </div>
           </div>
@@ -163,15 +174,30 @@ export default function DashboardClient({
                   >
                     {featured.prepTime} menit • {featured.servings} porsi
                   </span>
-                  <span
-                    className="w-9 h-9 rounded-full flex items-center justify-center font-extrabold text-xl"
-                    style={{
-                      backgroundColor: "rgba(255,255,255,0.45)",
-                      color: "var(--text-sidebar-active)",
-                    }}
-                  >
-                    +
-                  </span>
+                  <div className="flex items-center gap-2">
+                    {featured.id && (
+                      <button
+                        type="button"
+                        title="Hapus resep dari Dashboard"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteRecipe(featured.id!);
+                        }}
+                        className="px-3 py-1.5 rounded-full text-xs font-bold bg-red-500/15 text-red-700 dark:text-red-300 hover:bg-red-500/25 cursor-pointer"
+                      >
+                        Hapus
+                      </button>
+                    )}
+                    <span
+                      className="w-9 h-9 rounded-full flex items-center justify-center font-extrabold text-xl"
+                      style={{
+                        backgroundColor: "rgba(255,255,255,0.45)",
+                        color: "var(--text-sidebar-active)",
+                      }}
+                    >
+                      +
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>

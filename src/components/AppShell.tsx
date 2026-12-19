@@ -117,6 +117,7 @@ export default function AppShell({
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={true}
                 className="relative w-full flex items-center justify-center py-2 group"
               >
                 <span
