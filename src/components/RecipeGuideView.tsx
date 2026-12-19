@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { RecipeData } from "@/types/menuapa";
 import { CatalogItemIcon, DishIllustration } from "./CatalogArtwork";
 
@@ -29,6 +30,7 @@ export default function RecipeGuideView({
   onDelete?: () => void;
   onSavedToHistory?: () => void;
 }) {
+  const router = useRouter();
   const baseServings = recipe.servings > 0 ? recipe.servings : 2;
   const [servings, setServings] = useState<number>(initialServings || baseServings);
   const [checkedTools, setCheckedTools] = useState<Record<number, boolean>>({});
@@ -44,6 +46,7 @@ export default function RecipeGuideView({
 
   const [saving, setSaving] = useState(false);
   const [savedRecipeId, setSavedRecipeId] = useState<number | undefined>(recipe.id);
+  const [completedHistoryCode, setCompletedHistoryCode] = useState<string | null>(null);
   const [toast, setToast] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
@@ -109,11 +112,11 @@ export default function RecipeGuideView({
       if (data.recipeId) {
         setSavedRecipeId(data.recipeId);
       }
-      setToast({
-        type: "success",
-        text: `Mantap! Masakan disimpan ke Riwayat (${data.historyCode || "OK"}).`,
-      });
+      setCompletedHistoryCode(data.historyCode || "OK");
       onSavedToHistory?.();
+      if (typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
     } catch (err) {
       setToast({
         type: "error",
@@ -122,6 +125,73 @@ export default function RecipeGuideView({
     } finally {
       setSaving(false);
     }
+  }
+
+  if (completedHistoryCode) {
+    return (
+      <div className="py-6 pb-12">
+        <div
+          className="rounded-[32px] p-7 sm:p-10 card-shadow text-center max-w-lg mx-auto space-y-5"
+          style={{ backgroundColor: "var(--bg-card)" }}
+        >
+          <div className="flex justify-center">
+            <DishIllustration imageKey={recipe.imageKey} className="w-32 h-32 drop-shadow-md" />
+          </div>
+
+          <div>
+            <span
+              className="inline-block px-3.5 py-1 rounded-full text-xs font-extrabold mb-2"
+              style={{ backgroundColor: "var(--bg-main)", color: "var(--text-primary)" }}
+            >
+              Selesai Masak • {completedHistoryCode}
+            </span>
+            <h2
+              className="text-2xl sm:text-3xl font-extrabold tracking-tight"
+              style={{ color: "var(--text-sidebar-active)" }}
+            >
+              {recipe.title} Siap Disajikan!
+            </h2>
+            <p
+              className="text-sm mt-2 opacity-90"
+              style={{ color: "var(--text-sidebar-active)" }}
+            >
+              Masakan Anda sudah tersimpan ke Riwayat ({servings} porsi) dan siap dimasak ulang kapan saja.
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => router.push("/riwayat")}
+              className="w-full sm:w-auto px-6 py-3 rounded-full text-sm font-extrabold shadow-sm transition-transform active:scale-95 cursor-pointer"
+              style={{ backgroundColor: "var(--bg-main)", color: "var(--text-primary)" }}
+            >
+              Lihat Riwayat Masakan
+            </button>
+            <button
+              type="button"
+              onClick={() => router.push("/")}
+              className="w-full sm:w-auto px-6 py-3 rounded-full text-sm font-bold transition-transform active:scale-95 cursor-pointer"
+              style={{
+                backgroundColor: "rgba(255,255,255,0.45)",
+                color: "var(--text-sidebar-active)",
+              }}
+            >
+              Kembali ke Dashboard
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setCompletedHistoryCode(null)}
+            className="text-xs font-semibold underline opacity-80 hover:opacity-100 cursor-pointer"
+            style={{ color: "var(--text-sidebar-active)" }}
+          >
+            Lihat Lagi Panduan Masak
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return (
