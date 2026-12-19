@@ -460,7 +460,7 @@ export default function MenuApaClient({ user }: { user: UserSession }) {
                   </p>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3">
                   {KITCHEN_TOOLS.map((tool) => {
                     const active = selectedTools.includes(tool.key);
                     return (
@@ -468,7 +468,7 @@ export default function MenuApaClient({ user }: { user: UserSession }) {
                         key={tool.key}
                         type="button"
                         onClick={() => toggleTool(tool.key)}
-                        className={`text-left p-3 rounded-2xl border transition-all flex items-center gap-3 cursor-pointer ${
+                        className={`text-left p-2.5 sm:p-3 rounded-2xl border overflow-hidden transition-all flex items-center gap-2.5 sm:gap-3 cursor-pointer ${
                           active ? "ring-2 shadow-sm" : "opacity-80 hover:opacity-100"
                         }`}
                         style={{
@@ -476,10 +476,10 @@ export default function MenuApaClient({ user }: { user: UserSession }) {
                           borderColor: active ? "var(--accent)" : "var(--border-soft)",
                         }}
                       >
-                        <CatalogItemIcon imageKey={tool.key} type="tool" className="w-11 h-11 shrink-0" />
-                        <div className="min-w-0">
-                          <p className="text-xs sm:text-sm font-bold leading-snug">{tool.name}</p>
-                          <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+                        <CatalogItemIcon imageKey={tool.key} type="tool" className="w-9 h-9 sm:w-11 sm:h-11 shrink-0" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[11px] sm:text-sm font-bold leading-snug break-words">{tool.name}</p>
+                          <p className="text-[10px] sm:text-[11px]" style={{ color: "var(--text-muted)" }}>
                             {active ? "Tersedia" : tool.category}
                           </p>
                         </div>
@@ -545,7 +545,7 @@ export default function MenuApaClient({ user }: { user: UserSession }) {
                     return (
                       <div
                         key={item.key}
-                        className={`p-3 rounded-2xl border transition-all ${
+                        className={`p-3 rounded-2xl border overflow-hidden transition-all ${
                           selected ? "ring-2 shadow-sm" : "opacity-85 hover:opacity-100"
                         }`}
                         style={{
@@ -564,7 +564,7 @@ export default function MenuApaClient({ user }: { user: UserSession }) {
                             className="w-10 h-10 shrink-0"
                           />
                           <div className="min-w-0 flex-1">
-                            <p className="text-sm font-bold leading-snug">{item.name}</p>
+                            <p className="text-xs sm:text-sm font-bold leading-snug break-words">{item.name}</p>
                             <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
                               {selected ? "Dipilih" : item.category}
                             </p>
